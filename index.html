@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard Elite Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{margin:0;background:#020617;color:#fff;font-family:Arial;}
+h1{text-align:center;}
+
+#frase{
+  text-align:center;
+  margin:10px;
+  font-size:18px;
+  color:#22c55e;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  gap:10px;
+  padding:15px;
+}
+
+.card{
+  background:#0f172a;
+  padding:15px;
+  border-radius:10px;
+  text-align:center;
+}
+
+.big{font-size:18px;font-weight:bold;}
+
+input,select{
+  padding:10px;
+  margin:5px;
+  width:180px;
+  text-align:center;
+  border-radius:8px;
+  border:none;
+}
+
+.money{
+  position:fixed;
+  top:-50px;
+  font-size:35px;
+  animation:fall 5s linear;
+}
+
+@keyframes fall{
+  to{transform:translateY(100vh);opacity:0;}
+}
+</style>
+</head>
+
+<body>
+
+<h1>💰 DASHBOARD ELITE PRO</h1>
+<div id="frase"></div>
+
+<div style="text-align:center;">
+<button onclick="ativarSom()">🔊 Ativar Som</button>
+</div>
+
+<div style="text-align:center;margin:10px;">
+<label>Dia atual:</label>
+<select id="diaAtual"></select>
+</div>
+
+<div style="text-align:center;margin:20px;">
+<input type="number" id="total" placeholder="Total vendido">
+<input type="number" id="pagos" placeholder="Pedidos pagos">
+<input type="number" id="leads" placeholder="Leads">
+<input type="number" id="vendas" placeholder="Vendas">
+</div>
+
+<div class="grid">
+<div class="card">Meta<div class="big">180K</div></div>
+<div class="card">Faturado<div id="faturado" class="big">0</div></div>
+<div class="card">Falta<div id="falta" class="big">0</div></div>
+<div class="card">Projeção<div id="proj" class="big">0</div></div>
+<div class="card">Meta/Dia<div id="metaDia" class="big">0</div></div>
+<div class="card">Conversão<div id="conv" class="big">0%</div></div>
+<div class="card">Comissão Prevista<div id="comissaoProj" class="big">0</div></div>
+<div class="card">Comissão Recebida<div id="comissaoReal" class="big">0</div></div>
+</div>
+
+<div style="max-width:400px;margin:auto;">
+<canvas id="pizza"></canvas>
+</div>
+
+<script>
+
+// ===== SOM =====
+let som=false;
+function ativarSom(){ som=true; alert("Som ativado 🔊"); }
+function tocarSom(){
+  if(!som) return;
+  let a=new Audio('som.mp3');
+  a.volume=0.4;
+  a.play();
+}
+
+// ===== DINHEIRO =====
+function dinheiro(){
+  for(let i=0;i<5;i++){
+    let el=document.createElement("div");
+    el.className="money";
+    el.innerText="💵";
+    el.style.left=Math.random()*100+"vw";
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),5000);
+  }
+}
+
+// ===== CONFIG =====
+const meta = 180000;
+const totalDias = 25;
+
+// ===== DADOS =====
+let total = Number(localStorage.getItem("total"))||0;
+let pagos = Number(localStorage.getItem("pagos"))||0;
+let leads = Number(localStorage.getItem("leads"))||0;
+let vendas = Number(localStorage.getItem("vendas"))||0;
+let diaAtual = Number(localStorage.getItem("diaAtual"))||1;
+
+// 🔥 NOVO (COMISSÃO ACUMULADA)
+let comissaoReal = Number(localStorage.getItem("comissaoReal"))||0;
+let ultimoPagos = Number(localStorage.getItem("ultimoPagos"))||0;
+
+// ===== INPUTS =====
+document.getElementById("total").value = total || "";
+document.getElementById("pagos").value = pagos || "";
+document.getElementById("leads").value = leads || "";
+document.getElementById("vendas").value = vendas || "";
+
+// ===== SELECT DIA =====
+const select = document.getElementById("diaAtual");
+
+for(let i=1;i<=totalDias;i++){
+  let opt=document.createElement("option");
+  opt.value=i;
+  opt.text="Dia "+i;
+  if(i===diaAtual) opt.selected=true;
+  select.appendChild(opt);
+}
+
+select.onchange = e=>{
+  diaAtual = Number(e.target.value);
+  localStorage.setItem("diaAtual",diaAtual);
+  render();
+};
+
+// ===== INPUT EVENTS =====
+["total","pagos","leads","vendas"].forEach(id=>{
+  document.getElementById(id).oninput = e=>{
+    window[id] = Number(e.target.value)||0;
+    localStorage.setItem(id,window[id]);
+    acao();
+  };
+});
+
+// ===== AÇÃO =====
+function acao(){
+
+  let diferenca = pagos - ultimoPagos;
+
+  if(diferenca > 0){
+    comissaoReal += diferenca * 0.02;
+    localStorage.setItem("comissaoReal", comissaoReal);
+    localStorage.setItem("ultimoPagos", pagos);
+  }
+
+  tocarSom();
+  dinheiro();
+  render();
+}
+
+// ===== GRÁFICO =====
+const pizza = new Chart(document.getElementById("pizza"),{
+  type:'pie',
+  data:{
+    labels:["Convertidos","Perdidos"],
+    datasets:[{data:[0,0]}]
+  }
+});
+
+// ===== FRASES =====
+const frasesBaixo=[
+"SEU CARRO NÃO VAI CAIR DO CÉU.",
+"ENQUANTO VOCÊ MOSCA TEM GENTE FATURANDO.",
+"FOCA JOÃO, FOCA POHA."
+];
+
+const frasesMedio=[
+"Tá perto, mas ainda não chegou.",
+"Acelera mais um pouco."
+];
+
+const frasesAlto=[
+"Você tá voando.",
+"Continua assim."
+];
+
+// ===== RENDER =====
+function render(){
+
+  let falta = meta - total;
+  let conv = leads>0 ? (vendas/leads)*100 : 0;
+
+  let mediaDia = total / (diaAtual||1);
+  let proj = mediaDia * totalDias;
+
+  let diasRestantes = totalDias - diaAtual + 1;
+  if(diasRestantes <= 0) diasRestantes = 1;
+
+  let metaDia = (meta - total) / diasRestantes;
+  if(metaDia < 0) metaDia = 0;
+
+  let comissaoProj = total * 0.02;
+
+  document.getElementById("faturado").innerText = total.toLocaleString('pt-BR');
+  document.getElementById("falta").innerText = falta.toLocaleString('pt-BR');
+  document.getElementById("proj").innerText = proj.toLocaleString('pt-BR');
+  document.getElementById("metaDia").innerText = metaDia.toLocaleString('pt-BR');
+  document.getElementById("conv").innerText = conv.toFixed(1)+"%";
+
+  document.getElementById("comissaoProj").innerText =
+    "R$ " + comissaoProj.toFixed(2);
+
+  document.getElementById("comissaoReal").innerText =
+    "R$ " + comissaoReal.toFixed(2);
+
+  let perdidos = leads - vendas;
+  if(perdidos<0) perdidos=0;
+
+  pizza.data.datasets[0].data=[vendas,perdidos];
+  pizza.update();
+
+  let frase="";
+  if(total < meta*0.5){
+    frase = frasesBaixo[Math.floor(Math.random()*frasesBaixo.length)];
+  }else if(total < meta){
+    frase = frasesMedio[Math.floor(Math.random()*frasesMedio.length)];
+  }else{
+    frase = frasesAlto[Math.floor(Math.random()*frasesAlto.length)];
+  }
+
+  document.getElementById("frase").innerText = frase;
+}
+
+render();
+
+</script>
+
+</body>
+</html>

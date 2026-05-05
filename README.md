@@ -1,2 +1,0 @@
-# dashboard
-Painel de vendas
